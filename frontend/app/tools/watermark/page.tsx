@@ -1,0 +1,212 @@
+"use client";
+
+import { useState } from "react";
+import { FileCheck2, AlertCircle, FileCheck } from "lucide-react";
+import { ToolHeader } from "@/components/tools/ToolHeader";
+import { FileDropzone } from "@/components/upload/FileDropzone";
+import { ProcessingStatus } from "@/components/tools/ProcessingStatus";
+import { DownloadCard } from "@/components/tools/DownloadCard";
+import { api, ProcessResponse } from "@/lib/api";
+import { formatFileSize } from "@/lib/utils";
+
+export default function WatermarkPage() {
+  const [file, setFile] = useState<File | null>(null);
+  const [text, setText] = useState("CONFIDENTIAL");
+  const [opacity, setOpacity] = useState(0.3);
+  const [fontSize, setFontSize] = useState(48);
+  const [rotation, setRotation] = useState(45);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ProcessResponse | null>(null);
+
+  const handleFileSelected = (files: File[]) => {
+    if (files.length > 0) {
+      setFile(files[0]);
+      setError(null);
+    }
+  };
+
+  const handleWatermark = async () => {
+    if (!file) return;
+    if (!text.trim()) {
+      setError("Please provide watermark text.");
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const res = await api.watermark(file, text, opacity, fontSize, rotation);
+      setResult(res);
+    } catch (err: any) {
+      setError(err.message || "Failed to add watermark.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReset = () => {
+    setFile(null);
+    setResult(null);
+    setError(null);
+  };
+
+  return (
+    <div className="max-w-3xl mx-auto space-y-8">
+      <ToolHeader
+        title="Add Watermark"
+        description="Stamp custom diagonal or horizontal text watermarks across pages with fine opacity and font size control."
+        badge="Security Tool"
+        icon={FileCheck2}
+      />
+
+      {error && (
+        <div className="p-4 rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50/60 dark:bg-rose-950/30 text-rose-800 dark:text-rose-300 flex items-start gap-3 text-sm">
+          <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {loading && (
+        <ProcessingStatus
+          message="Applying watermark to document..."
+          submessage="Drawing vector text overlays across all page streams..."
+        />
+      )}
+
+      {!loading && result && (
+        <DownloadCard
+          title="Watermark Applied Successfully!"
+          filename={result.filename}
+          fileSize={result.file_size}
+          downloadUrl={result.download_url}
+          metrics={[
+            { label: "Watermark Text", value: text },
+            { label: "Pages Watermarked", value: result.page_count ?? "N/A" },
+          ]}
+          onReset={handleReset}
+        />
+      )}
+
+      {!loading && !result && (
+        <div className="space-y-6">
+          {!file ? (
+            <FileDropzone
+              onFilesSelected={handleFileSelected}
+              multiple={false}
+              label="Select or drop a PDF file to watermark"
+              description="Upload document to stamp with custom text"
+            />
+          ) : (
+            <div className="p-6 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 space-y-6 shadow-sm">
+              <div className="flex items-center justify-between pb-4 border-b border-neutral-100 dark:border-neutral-800">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-600 dark:text-neutral-300">
+                    <FileCheck className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
+                      {file.name}
+                    </h4>
+                    <p className="text-xs text-neutral-400">{formatFileSize(file.size)}</p>
+                  </div>
+                </div>
+
+                <button
+                  onClick={handleReset}
+                  className="text-xs text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                >
+                  Change file
+                </button>
+              </div>
+
+              {/* Watermark parameters */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    Watermark Text
+                  </label>
+                  <input
+                    type="text"
+                    value={text}
+                    onChange={(e) => setText(e.target.value)}
+                    placeholder="e.g. CONFIDENTIAL, DRAFT, INTERNAL USE"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 text-sm focus:outline-none focus:border-rose-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-center text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    <span>Opacity</span>
+                    <span className="text-neutral-400">{Math.round(opacity * 100)}%</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="0.1"
+                    max="1.0"
+                    step="0.05"
+                    value={opacity}
+                    onChange={(e) => setOpacity(parseFloat(e.target.value))}
+                    className="w-full accent-rose-600 cursor-pointer"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex justify-between items-center text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    <span>Font Size</span>
+                    <span className="text-neutral-400">{fontSize}pt</span>
+                  </div>
+                  <input
+                    type="range"
+                    min="20"
+                    max="90"
+                    step="2"
+                    value={fontSize}
+                    onChange={(e) => setFontSize(parseInt(e.target.value))}
+                    className="w-full accent-rose-600 cursor-pointer"
+                  />
+                </div>
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <label className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    Orientation
+                  </label>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      { angle: 45, label: "Diagonal (45°)" },
+                      { angle: 0, label: "Horizontal (0°)" },
+                      { angle: 90, label: "Vertical (90°)" },
+                    ].map((item) => (
+                      <button
+                        key={item.angle}
+                        type="button"
+                        onClick={() => setRotation(item.angle)}
+                        className={`p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                          rotation === item.angle
+                            ? "border-rose-500 bg-rose-50/40 dark:bg-rose-950/30 text-rose-900 dark:text-rose-200 font-bold"
+                            : "border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 text-neutral-700 dark:text-neutral-300"
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex justify-end">
+                <button
+                  onClick={handleWatermark}
+                  className="px-6 py-2.5 rounded-xl font-semibold text-sm bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20 transition-all cursor-pointer"
+                >
+                  Stamp Watermark
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
