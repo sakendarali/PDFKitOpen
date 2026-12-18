@@ -24,8 +24,12 @@ export function DownloadCard({
   onReset,
 }: DownloadCardProps) {
   const handleDownload = () => {
-    // Navigate or trigger download directly
-    window.location.href = downloadUrl;
+    const a = document.createElement("a");
+    a.href = downloadUrl;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   };
 
   return (

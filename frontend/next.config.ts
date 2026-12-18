@@ -5,6 +5,9 @@ const basePath = isGithubPages ? "/PDFKitOpen" : undefined;
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  env: {
+    NEXT_PUBLIC_STATIC_MODE: isGithubPages ? "true" : "false",
+  },
   ...(isGithubPages
     ? {
         output: "export",

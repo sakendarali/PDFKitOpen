@@ -1,4 +1,8 @@
+import { clientPdfApi } from "./client-pdf";
+
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+const USE_CLIENT_ENGINE =
+  process.env.NEXT_PUBLIC_STATIC_MODE === "true" && !API_BASE;
 
 export interface ProcessResponse {
   success: boolean;
@@ -54,6 +58,7 @@ async function handleResponse<T>(res: Response): Promise<T> {
 
 export const api = {
   async merge(files: File[]): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.merge(files);
     const formData = new FormData();
     files.forEach((file) => formData.append("files", file));
     const res = await fetch(`${API_BASE}/api/pdf/merge`, {
@@ -64,6 +69,7 @@ export const api = {
   },
 
   async split(file: File, mode: string, pageRange?: string): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.split(file, mode, pageRange);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("mode", mode);
@@ -76,6 +82,7 @@ export const api = {
   },
 
   async compress(file: File, level: "low" | "medium" | "high"): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.compress(file, level);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("level", level);
@@ -92,6 +99,9 @@ export const api = {
     orientation: string = "auto",
     margin: string = "small"
   ): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) {
+      return clientPdfApi.imageToPdf(files, pageSize, orientation, margin);
+    }
     const formData = new FormData();
     files.forEach((file) => formData.append("files", file));
     formData.append("page_size", pageSize);
@@ -105,6 +115,7 @@ export const api = {
   },
 
   async getMetadata(file: File): Promise<MetadataResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.getMetadata(file);
     const formData = new FormData();
     formData.append("file", file);
     const res = await fetch(`${API_BASE}/api/pdf/metadata`, {
@@ -125,6 +136,7 @@ export const api = {
       producer?: string;
     }
   ): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.updateMetadata(file, metadata);
     const formData = new FormData();
     formData.append("file", file);
     if (metadata.title !== undefined) formData.append("title", metadata.title);
@@ -142,6 +154,7 @@ export const api = {
   },
 
   async rotate(file: File, rotation: number, pages: string = "all"): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.rotate(file, rotation, pages);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("rotation", rotation.toString());
@@ -154,6 +167,7 @@ export const api = {
   },
 
   async reorder(file: File, newOrder: string): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.reorder(file, newOrder);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("new_order", newOrder);
@@ -165,6 +179,7 @@ export const api = {
   },
 
   async deletePages(file: File, pages: string): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.deletePages(file, pages);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("pages", pages);
@@ -182,6 +197,9 @@ export const api = {
     fontSize: number = 48,
     rotation: number = 45
   ): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) {
+      return clientPdfApi.watermark(file, text, opacity, fontSize, rotation);
+    }
     const formData = new FormData();
     formData.append("file", file);
     formData.append("text", text);
@@ -202,6 +220,15 @@ export const api = {
     fontSize: number = 10,
     startNum: number = 1
   ): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) {
+      return clientPdfApi.pageNumbers(
+        file,
+        position,
+        formatStyle,
+        fontSize,
+        startNum
+      );
+    }
     const formData = new FormData();
     formData.append("file", file);
     formData.append("position", position);
@@ -216,6 +243,7 @@ export const api = {
   },
 
   async toImages(file: File, format: "jpg" | "png" = "jpg", dpi: number = 150): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.toImages(file, format, dpi);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("format", format);
@@ -228,6 +256,7 @@ export const api = {
   },
 
   async protect(file: File, password: string): Promise<ProcessResponse> {
+    if (USE_CLIENT_ENGINE) return clientPdfApi.protect(file, password);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("password", password);
